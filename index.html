@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="查看 Codeforces 提交记录，比较多位选手的 Rating 和各难度 AC 题数。">
     <title>CF 轨迹 · 刷题记录与 PK</title>
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=2">
     <script src="./cf-api.js" defer></script>
-    <script src="./app.js?v=2" defer></script>
+    <script src="./app.js?v=3" defer></script>
     <script src="./activity.js?v=3" defer></script>
     <script src="./pk.js" defer></script>
   </head>
@@ -47,19 +47,30 @@
         <section class="activity" aria-labelledby="activity-label">
           <header class="activity-header">
             <h2 id="activity-label">提交趋势</h2>
-            <div class="activity-select">
-              <label class="sr-only" for="activity-range">时间范围</label>
-              <select id="activity-range">
-                <option value="7">近 7 天</option>
-                <option value="30">近 30 天</option>
-                <option value="90">近 90 天</option>
-                <option value="all">全部时间</option>
-                <option value="custom">自选日期</option>
-              </select>
+            <div class="activity-selectors">
+              <div class="activity-select">
+                <label class="sr-only" for="activity-metric">趋势统计口径</label>
+                <select id="activity-metric">
+                  <option value="follow">跟随时间线</option>
+                  <option value="solved">首次 AC</option>
+                  <option value="all">全部提交</option>
+                  <option value="passed">通过提交</option>
+                  <option value="other">未通过提交</option>
+                </select>
+              </div>
+              <div class="activity-select">
+                <label class="sr-only" for="activity-range">时间范围</label>
+                <select id="activity-range">
+                  <option value="7">近 7 天</option>
+                  <option value="30">近 30 天</option>
+                  <option value="90">近 90 天</option>
+                  <option value="all">全部时间</option>
+                  <option value="custom">自选日期</option>
+                </select>
+              </div>
             </div>
           </header>
           <div id="activity-controls" class="activity-controls" hidden>
-            <label class="activity-field" for="activity-metric">统计 <span class="activity-select"><select id="activity-metric"><option value="follow">跟随时间线</option><option value="solved">解答（首次 AC）</option><option value="all">全部提交</option><option value="passed">通过提交</option><option value="other">未通过提交</option></select></span></label>
             <label class="activity-field" for="activity-type">图表 <span class="activity-select"><select id="activity-type"><option value="bar">柱状图</option><option value="line">折线图</option></select></span></label>
             <label class="activity-field" for="activity-unit">汇总 <span class="activity-select"><select id="activity-unit"><option value="day">按天</option><option value="week">按周</option><option value="month">按月</option><option value="year">按年</option></select></span></label>
             <fieldset id="activity-dates" class="activity-dates" hidden>
@@ -84,6 +95,22 @@
         <div class="metric"><dt><span class="metric-icon accept-icon" aria-hidden="true"><i></i></span> 通过次数</dt><dd id="passed-count">—</dd></div>
         <div class="metric"><dt><span class="metric-icon problem-icon" aria-hidden="true"><i></i></span> 已通过题目</dt><dd id="solved-count">—</dd></div>
       </dl>
+
+      <section class="problem-lookup" aria-labelledby="problem-lookup-title">
+        <div class="problem-lookup-bar">
+          <div>
+            <h2 id="problem-lookup-title">题目查询</h2>
+            <p class="problem-lookup-muted">查当前用户是否 AC 过某道题。</p>
+          </div>
+          <form id="problem-lookup-form" class="lookup" role="search" aria-label="查询题目 AC 状态">
+            <label class="sr-only" for="problem-query">题号、题名或题目链接</label>
+            <div class="input-wrap"><input id="problem-query" type="search" placeholder="题号、题名或题目链接" autocomplete="off" spellcheck="false" required></div>
+            <button class="lookup-button" type="submit">查题</button>
+          </form>
+        </div>
+        <p id="problem-query-status" class="problem-lookup-muted" role="status"></p>
+        <ul id="problem-query-results" class="problem-query-results" hidden></ul>
+      </section>
 
       <section class="timeline" aria-labelledby="timeline-title">
         <div class="timeline-toolbar">

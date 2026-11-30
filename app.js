@@ -7,7 +7,12 @@ const filterButtons = [...document.querySelectorAll('[data-filter]')];
 const lookupForm = document.querySelector('#lookup-form');
 const handleInput = document.querySelector('#handle');
 const lookupNote = document.querySelector('#lookup-note');
+const problemLookupForm = document.querySelector('#problem-lookup-form');
+const problemQueryInput = document.querySelector('#problem-query');
+const problemQueryStatus = document.querySelector('#problem-query-status');
+const problemQueryResults = document.querySelector('#problem-query-results');
 const recordsPerPage = 100;
+const maxProblemMatches = 12;
 const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'long', timeZone: 'Asia/Shanghai' });
 const verdictLabels = {
   OK: '通过',
@@ -45,6 +50,7 @@ let activeFilter = 'solved';
 let visibleLimit = recordsPerPage;
 let lookupVersion = 0;
 let recordData = null;
+let problemQuery = null;
 
 function escapeText(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -76,6 +82,99 @@ function matchesSubmissionFilter(row, filter, firstAccepted) {
   if (filter === 'passed') return row.verdict === 'OK';
   return row.verdict !== 'OK' && row.verdict !== 'TESTING';
 }
+
+function parseProblemQuery(value) {
+  if (/^(?:https?:\/\/|(?:[\w-]+\.)*codeforces\.(?:com|me)\/|\/)/i.test(value)) {
+    const address = value.startsWith('/') || /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    let url;
+    try {
+      url = new URL(address, 'https://codeforces.com');
+    } catch {
+      return null;
+    }
+    if (!/^(?:[\w-]+\.)*codeforces\.(com|me)$/i.test(url.hostname)) return null;
+    const parts = url.pathname.match(/^\/(?:problemset\/problem\/(\d+)|(?:contest|gym)\/(\d+)\/problem)\/([a-z0-9]+)\/?$/i);
+    return parts ? { id: `${parts[1] ?? parts[2]}/${parts[3].toUpperCase()}` } : null;
+  }
+
+  const code = value.match(/^(\d+)\s*(?:\/\s*)?([a-z]{1,2}\d*)$/i) ?? value.match(/^(\d+)\s*\/\s*(\d+)$/);
+  return code ? { id: `${code[1]}/${code[2].toUpperCase()}` } : { name: value.toLowerCase() };
+}
+
+function renderProblemLookup() {
+  problemQueryResults.hidden = true;
+  problemQueryResults.replaceChildren();
+  problemQueryStatus.textContent = '';
+  if (!problemQuery) return;
+  if (!recordData) {
+    problemQueryStatus.textContent = '请先加载 Codeforces 用户的提交记录。';
+    return;
+  }
+
+  const matches = new Map();
+  for (const row of recordData.rows) {
+    const name = row.name.toLowerCase();
+    const sourceContest = row.codeUrl.match(/\/(?:contest|gym)\/(\d+)\/submission\//)?.[1];
+    const index = row.key.split('/')[1]?.toUpperCase();
+    const matched = problemQuery.id
+      ? row.key.toUpperCase() === problemQuery.id || (sourceContest && `${sourceContest}/${index}` === problemQuery.id)
+      : name.includes(problemQuery.name);
+    if (matched && !matches.has(row.key)) matches.set(row.key, { row, count: 0, firstAC: null });
+  }
+
+  const exactNames = problemQuery.name && [...matches.values()].some(({ row }) => row.name.toLowerCase() === problemQuery.name);
+  if (exactNames) {
+    for (const [key, { row }] of matches) {
+      if (row.name.toLowerCase() !== problemQuery.name) matches.delete(key);
+    }
+  }
+
+  if (!matches.size) {
+    problemQueryStatus.textContent = `${recordData.handle} 的公开提交记录中没有匹配的题目。`;
+    return;
+  }
+
+  for (const row of recordData.rows) {
+    const match = matches.get(row.key);
+    if (!match) continue;
+    match.count++;
+    if (matchesSubmissionFilter(row, 'solved', recordData.firstAccepted)) match.firstAC = row;
+  }
+
+  const shown = Math.min(matches.size, maxProblemMatches);
+  const refinements = matches.size > shown ? `，显示前 ${shown} 道。可输入题号缩小范围。` : '';
+  problemQueryStatus.textContent = `${recordData.handle} · 匹配 ${matches.size} 道题${refinements}`;
+  problemQueryResults.innerHTML = [...matches.values()].slice(0, shown).map(({ row, count, firstAC }) => `<li>
+    <div class="problem-cell"><span class="problem-id">${escapeText(row.problem)}</span><span class="problem-name">${escapeText(row.name)}</span></div>
+    <div class="problem-query-meta">
+      <strong class="verdict ${firstAC ? 'passed' : 'other'}">${firstAC ? '已 AC' : '尚未 AC'}</strong>
+      <span class="problem-lookup-muted">提交 ${count} 次</span>
+      ${firstAC ? `<span class="problem-lookup-muted">首次 AC <time datetime="${firstAC.date}T${firstAC.time}+08:00">${firstAC.date} ${firstAC.time}</time></span>` : ''}
+      ${firstAC?.codeUrl ? `<a class="code-link" href="${firstAC.codeUrl}" target="_blank" rel="noopener noreferrer">查看首次 AC 提交</a>` : ''}
+    </div>
+  </li>`).join('');
+  problemQueryResults.hidden = false;
+}
+
+problemQueryInput.addEventListener('input', () => {
+  problemQueryInput.setCustomValidity('');
+  if (!problemQueryInput.value.trim()) {
+    problemQuery = null;
+    renderProblemLookup();
+  }
+});
+problemLookupForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const value = problemQueryInput.value.trim();
+  if (!value) {
+    problemQueryInput.setCustomValidity('请输入题号、题名或题目链接。');
+    problemQueryInput.reportValidity();
+    return;
+  }
+  problemQuery = parseProblemQuery(value);
+  renderProblemLookup();
+  if (!problemQuery) problemQueryStatus.textContent = '请使用 Codeforces 的题目链接，或直接输入题号。';
+});
 
 function renderTimeline() {
   if (!recordData) return;
@@ -162,6 +261,7 @@ async function loadRecords() {
     lookupNote.textContent = '数据来自 Codeforces，按北京时间（UTC+8）分组。';
     setActivitySubmissions(result);
     resetTimeline();
+    renderProblemLookup();
   } catch (error) {
     if (version !== lookupVersion) return;
     lookupNote.classList.add('is-error');

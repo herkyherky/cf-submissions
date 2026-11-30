@@ -50,6 +50,7 @@ main { padding-block: 42px 56px; }
 .activity [hidden] { display: none; }
 .activity-header, .activity-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 12px; }
 .activity-header h2 { font-size: 1rem; font-weight: 700; }
+.activity-selectors { display: flex; flex-wrap: wrap; gap: 6px; }
 .activity-select { position: relative; display: inline-flex; }
 .activity-select::after { content: ""; position: absolute; top: calc(50% - 5px); right: 10px; width: 6px; height: 6px; border: solid #c5d5ff; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
 .activity-select select, .activity-field input { min-height: 34px; padding: 0 10px; border: 1px solid #8fa7dc66; border-radius: 7px; background: #223866; color: #edf2ff; font-size: .875rem; }
@@ -84,6 +85,18 @@ main { padding-block: 42px 56px; }
 .accept-icon i { width: 12px; height: 7px; border: solid; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
 .problem-icon { background: #f0ebff; color: #6545bb; }
 .problem-icon i { width: 10px; height: 10px; border: 1.6px solid; border-radius: 2px; transform: rotate(45deg); }
+
+.problem-lookup { margin-bottom: 24px; padding: 16px clamp(14px, 3vw, 22px); border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.problem-lookup-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; }
+.problem-lookup-bar h2 { font-size: 1.125rem; }
+.problem-lookup-muted { color: var(--muted); font-size: .875rem; line-height: 1.45; }
+.problem-lookup-bar p { margin-top: 4px; }
+.problem-lookup .lookup { flex: 1 1 300px; max-width: 440px; margin-top: 0; }
+#problem-query-status:not(:empty) { margin-top: 12px; }
+.problem-query-results { margin: 10px 0 0; padding: 0; list-style: none; }
+.problem-query-results li { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 18px; padding: 10px 0 0; border-top: 1px solid var(--border); }
+.problem-query-results li + li { margin-top: 10px; }
+.problem-query-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: .875rem; }
 
 .timeline { overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
 .timeline-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; padding: 19px 22px; }
