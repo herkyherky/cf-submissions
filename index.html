@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="查看 Codeforces 提交记录，比较多位选手的 Rating 和各难度 AC 题数。">
+    <title>CF 轨迹 · 刷题记录与 PK</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./cf-api.js" defer></script>
+    <script src="./app.js?v=2" defer></script>
+    <script src="./activity.js?v=3" defer></script>
+    <script src="./pk.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>CF 轨迹</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <nav class="view-nav" aria-label="站点功能">
+        <div class="view-tabs" role="tablist" aria-label="选择视图">
+          <button id="records-tab" type="button" role="tab" data-view="records" aria-controls="records-view" aria-selected="true">刷题记录</button>
+          <button id="pk-tab" type="button" role="tab" data-view="pk" aria-controls="pk-view" aria-selected="false" tabindex="-1">PK</button>
+        </div>
+      </nav>
+      <div id="records-view" class="view-panel" role="tabpanel" aria-labelledby="records-tab">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <h1 id="page-title">Codeforces <span>刷题记录</span></h1>
+          <p>按日期回顾每次提交，看看练习中解了哪些题。</p>
+          <form id="lookup-form" class="lookup" role="search" aria-label="查询提交记录">
+            <label class="sr-only" for="handle">Codeforces 用户名</label>
+            <div class="input-wrap">
+              <span class="magnifier" aria-hidden="true"></span>
+              <input id="handle" type="text" value="Kairmeny" placeholder="输入 Codeforces 用户名" autocomplete="off" spellcheck="false" maxlength="64" required>
+            </div>
+            <button class="lookup-button" type="submit">查看记录</button>
+          </form>
+          <p id="lookup-note" class="lookup-note" role="status">提交记录按北京时间（UTC+8）分组。</p>
+        </div>
+
+        <section class="activity" aria-labelledby="activity-label">
+          <header class="activity-header">
+            <h2 id="activity-label">提交趋势</h2>
+            <div class="activity-select">
+              <label class="sr-only" for="activity-range">时间范围</label>
+              <select id="activity-range">
+                <option value="7">近 7 天</option>
+                <option value="30">近 30 天</option>
+                <option value="90">近 90 天</option>
+                <option value="all">全部时间</option>
+                <option value="custom">自选日期</option>
+              </select>
+            </div>
+          </header>
+          <div id="activity-controls" class="activity-controls" hidden>
+            <label class="activity-field" for="activity-metric">统计 <span class="activity-select"><select id="activity-metric"><option value="follow">跟随时间线</option><option value="solved">解答（首次 AC）</option><option value="all">全部提交</option><option value="passed">通过提交</option><option value="other">未通过提交</option></select></span></label>
+            <label class="activity-field" for="activity-type">图表 <span class="activity-select"><select id="activity-type"><option value="bar">柱状图</option><option value="line">折线图</option></select></span></label>
+            <label class="activity-field" for="activity-unit">汇总 <span class="activity-select"><select id="activity-unit"><option value="day">按天</option><option value="week">按周</option><option value="month">按月</option><option value="year">按年</option></select></span></label>
+            <fieldset id="activity-dates" class="activity-dates" hidden>
+              <legend class="sr-only">自选日期</legend>
+              <label class="activity-field" for="activity-start">从 <input id="activity-start" type="date" required></label>
+              <label class="activity-field" for="activity-end">到 <input id="activity-end" type="date" required></label>
+            </fieldset>
+          </div>
+          <div class="activity-plot">
+            <canvas id="activity-canvas" role="img" aria-label="提交趋势"></canvas>
+            <button id="activity-plot-button" class="activity-plot-button" type="button" aria-label="展开提交分析" aria-controls="activity-controls" aria-expanded="false"></button>
+          </div>
+          <footer class="activity-footer">
+            <p id="activity-summary" role="status"></p>
+            <button type="button" id="activity-toggle" aria-controls="activity-controls" aria-expanded="false">展开分析</button>
+          </footer>
+        </section>
+      </section>
+
+      <dl class="metrics" aria-label="提交概览">
+        <div class="metric"><dt><span class="metric-icon submit-icon" aria-hidden="true"><i></i></span> 总提交次数</dt><dd id="total-count">—</dd></div>
+        <div class="metric"><dt><span class="metric-icon accept-icon" aria-hidden="true"><i></i></span> 通过次数</dt><dd id="passed-count">—</dd></div>
+        <div class="metric"><dt><span class="metric-icon problem-icon" aria-hidden="true"><i></i></span> 已通过题目</dt><dd id="solved-count">—</dd></div>
+      </dl>
+
+      <section class="timeline" aria-labelledby="timeline-title">
+        <div class="timeline-toolbar">
+          <div class="timeline-heading">
+            <h2 id="timeline-title">提交时间线</h2>
+            <p><span id="display-handle">—</span><span class="separator" aria-hidden="true">·</span><span id="record-count" aria-live="polite">等待查询</span></p>
+          </div>
+          <div class="timeline-controls">
+            <div class="filters" role="group" aria-label="筛选提交记录">
+              <button type="button" data-filter="solved" aria-pressed="true" title="每道题仅显示首次 AC">解答</button>
+              <button type="button" data-filter="all" aria-pressed="false">全部</button>
+              <button type="button" data-filter="passed" aria-pressed="false">通过</button>
+              <button type="button" data-filter="other" aria-pressed="false">未通过</button>
+            </div>
+            <div class="sort-control">
+              <label class="sr-only" for="sort-order">日期排序</label>
+              <select id="sort-order">
+                <option value="newest">日期降序</option>
+                <option value="oldest">日期升序</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="date-groups" class="date-groups"></div>
+        <div id="record-pagination" class="record-pagination" hidden><button id="more-records" type="button" aria-controls="date-groups">显示更多</button></div>
+      </section>
+      </div>
+
+      <div id="pk-view" class="view-panel" role="tabpanel" aria-labelledby="pk-tab" hidden>
+        <section class="pk-hero" aria-labelledby="pk-title">
+          <div>
+            <h1 id="pk-title">Codeforces <span>PK</span></h1>
+            <p>同一时间轴比较 Rating，按难度对照每个人解过的题。</p>
+          </div>
+          <form id="pk-form" class="pk-form" aria-label="比较 Codeforces 用户">
+            <label for="pk-handles">参赛者用户名</label>
+            <div class="lookup">
+              <div class="input-wrap"><input id="pk-handles" type="text" value="Benq, jiangly" placeholder="输入至少两位用户名" autocomplete="off" spellcheck="false" aria-describedby="pk-help" required></div>
+              <button class="lookup-button" type="submit">开始对比</button>
+            </div>
+            <p id="pk-help">输入至少两位 Codeforces 用户名，用空格、逗号或顿号分隔。</p>
+            <p id="pk-feedback" role="status" hidden></p>
+          </form>
+        </section>
+
+        <section class="pk-card rating-card" aria-labelledby="pk-rating-title">
+          <header class="pk-card-header">
+            <div><h2 id="pk-rating-title">Rating 对比</h2><p>背景色带对应 Codeforces Rating 等级。</p></div>
+            <ul id="pk-legend" class="pk-legend" aria-label="各选手最新 Rating"></ul>
+          </header>
+          <div class="pk-graph">
+            <canvas id="pk-chart" role="img" aria-label="多人 Rating 折线图"></canvas>
+            <div id="pk-chart-tip" class="pk-chart-tip" hidden></div>
+          </div>
+          <p id="pk-rating-empty" class="pk-empty" hidden>所选用户暂无可显示的 Rating 历史。</p>
+        </section>
+
+        <section class="pk-card" aria-labelledby="pk-difficulty-title">
+          <header class="pk-card-header"><div><h2 id="pk-difficulty-title">各难度 AC 题数</h2><p>每人一行，同一道题只计一次。</p></div></header>
+          <div id="pk-difficulty" class="pk-difficulty" role="region" aria-label="横向滚动查看各选手的 AC 题数" tabindex="0"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
