@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>CF 轨迹 · 页面未找到</title>
+    <script>
+      // GitHub Pages serves this document at paths without a corresponding file.
+      const siteRoot = '/cf-submissions/';
+      if (location.pathname.startsWith(siteRoot)) {
+        try {
+          const handle = decodeURIComponent(location.pathname.slice(siteRoot.length).replace(/\/$/, ''));
+          const reserved = /^(?:\.{1,2}|404\.html|index\.html|(?:app|activity|cf-api|pk)\.js|styles\.css)$/i;
+          if (/^[a-z0-9_.-]+$/i.test(handle) && !reserved.test(handle)) {
+            const destination = new URL(location.href);
+            destination.pathname = siteRoot;
+            destination.searchParams.set('__cf_handle', handle);
+            location.replace(destination.href);
+          }
+        } catch {
+          // An invalid URL stays on the normal not-found page.
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <p>页面未找到。<a href="/cf-submissions/">返回 CF 轨迹</a></p>
+  </body>
+</html>

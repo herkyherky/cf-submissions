@@ -7,6 +7,11 @@ const filterButtons = [...document.querySelectorAll('[data-filter]')];
 const lookupForm = document.querySelector('#lookup-form');
 const handleInput = document.querySelector('#handle');
 const lookupNote = document.querySelector('#lookup-note');
+const siteRoot = new URL('.', document.currentScript.src);
+const defaultHandle = handleInput.defaultValue;
+const handleSegment = /^(?!\.{1,2}$)[a-z0-9_.-]+$/i;
+const reservedRoute = /^(?:404\.html|index\.html|(?:app|activity|cf-api|pk)\.js|styles\.css)$/i;
+const redirectedHandleKey = '__cf_handle';
 const problemLookupForm = document.querySelector('#problem-lookup-form');
 const problemQueryInput = document.querySelector('#problem-query');
 const problemQueryStatus = document.querySelector('#problem-query-status');
@@ -51,6 +56,38 @@ let visibleLimit = recordsPerPage;
 let lookupVersion = 0;
 let recordData = null;
 let problemQuery = null;
+let recordsPath = location.pathname;
+
+function handleFromPath() {
+  if (!location.pathname.startsWith(siteRoot.pathname)) return null;
+  const path = location.pathname.slice(siteRoot.pathname.length).replace(/\/$/, '');
+  try {
+    const handle = decodeURIComponent(path);
+    return handleSegment.test(handle) && !reservedRoute.test(handle) ? handle : null;
+  } catch {
+    return null;
+  }
+}
+
+function setHandleInAddress(handle, replace = false) {
+  if (!handleSegment.test(handle) || reservedRoute.test(handle)) return;
+  const url = new URL(location.href);
+  url.pathname = `${siteRoot.pathname}${encodeURIComponent(handle)}`;
+  url.searchParams.delete(redirectedHandleKey);
+  if (url.href === location.href) return;
+  if (replace) history.replaceState(null, '', url);
+  else history.pushState(null, '', url);
+  recordsPath = location.pathname;
+}
+
+function restoreHandleFromAddress() {
+  const redirected = new URLSearchParams(location.search).get(redirectedHandleKey);
+  if (location.pathname === siteRoot.pathname && redirected && handleSegment.test(redirected)) {
+    setHandleInAddress(redirected, true);
+  }
+  handleInput.value = handleFromPath() ?? defaultHandle;
+  handleInput.setCustomValidity('');
+}
 
 function escapeText(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -232,7 +269,7 @@ moreRecords.addEventListener('click', () => {
   renderTimeline();
 });
 
-async function loadRecords() {
+async function loadRecords({ share = false } = {}) {
   const handle = handleInput.value.trim();
   if (!handle) {
     handleInput.setCustomValidity('请输入 Codeforces 用户名。');
@@ -262,6 +299,7 @@ async function loadRecords() {
     setActivitySubmissions(result);
     resetTimeline();
     renderProblemLookup();
+    if (share) setHandleInAddress(handle.toLowerCase());
   } catch (error) {
     if (version !== lookupVersion) return;
     lookupNote.classList.add('is-error');
@@ -282,5 +320,13 @@ function ensureRecordsLoaded() {
 handleInput.addEventListener('input', () => handleInput.setCustomValidity(''));
 lookupForm.addEventListener('submit', event => {
   event.preventDefault();
+  loadRecords({ share: true });
+});
+
+restoreHandleFromAddress();
+window.addEventListener('popstate', () => {
+  if (recordsPath === location.pathname) return;
+  recordsPath = location.pathname;
+  restoreHandleFromAddress();
   loadRecords();
 });
